@@ -47,11 +47,4 @@ foreach ([
     $_SERVER[$key] = $path;
 }
 
-// TEMPORARY, REMOVE. Names the exception behind the 500 without turning
-// on APP_DEBUG, which would publish the whole stack trace and config.
-set_exception_handler(static function (Throwable $e): void {
-    header('Content-Type: text/plain; charset=utf-8', true, 500);
-    echo get_class($e), ': ', $e->getMessage(), "\n";
-});
-
 require __DIR__.'/../public/index.php';
