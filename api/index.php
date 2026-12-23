@@ -71,8 +71,33 @@ try {
     $app = require $base.'/bootstrap/app.php';
     echo "application: ok (".get_class($app).")\n";
 
+    // bootstrap/cache is where PackageManifest wants to write. On a
+    // read-only filesystem that write is a likely first failure, and it
+    // would leave the providers unregistered — which is exactly what
+    // "Target class [view] does not exist" means.
+    $cache = $base.'/bootstrap/cache';
+    printf(
+        "bootstrap/cache: %s, writable=%s, contents=[%s]\n",
+        is_dir($cache) ? 'dir' : 'MISSING',
+        is_writable($cache) ? 'yes' : 'no',
+        is_dir($cache) ? implode(', ', array_diff(scandir($cache) ?: [], ['.', '..'])) : '-',
+    );
+
     $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
     echo "kernel: ok\n";
+
+    // One bootstrapper at a time, so the first real failure is named
+    // instead of being hidden behind the error page it cannot render.
+    foreach ((new ReflectionClass($kernel))->getProperty('bootstrappers')->getValue($kernel) as $bootstrapper) {
+        try {
+            $app->bootstrapWith([$bootstrapper]);
+            echo "  bootstrap ok:   $bootstrapper\n";
+        } catch (Throwable $e) {
+            printf("  BOOTSTRAP FAILED: %s\n    %s: %s\n    at %s:%d\n",
+                $bootstrapper, get_class($e), $e->getMessage(), $e->getFile(), $e->getLine());
+            break;
+        }
+    }
 
     $request = Illuminate\Http\Request::capture();
     $response = $kernel->handle($request);
