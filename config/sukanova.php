@@ -49,6 +49,11 @@ return [
         'alerts' => 'fermentation/notification_alert_log',
         'config' => 'fermentation/system_configuration',
         'calibration' => 'fermentation/sensor_calibration_values',
+        // Which alerts have already been raised for the crossing the batch
+        // is currently in. Shared, because the log it guards is shared —
+        // see FermentationService::evaluateAndLog(). The phone does not
+        // write this node; it keeps the same flags in memory.
+        'alert_state' => 'fermentation/alert_state',
     ],
 
     /*

@@ -8,7 +8,7 @@ use App\Domain\HistoryCharts;
 use App\Domain\SensorReading;
 use App\Domain\SystemConfig;
 use DateTimeImmutable;
-use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /**
@@ -160,17 +160,39 @@ class FermentationService
     /**
      * Runs the alert rules over a reading and writes anything they raise.
      *
-     * The "don't nag" flags live in the session because a PHP request has
-     * nowhere else to keep them — see the note on AlertEvaluator. One
-     * consequence worth knowing: the flags are per browser session, so two
-     * people signed in on two machines can each be told once about the
-     * same crossing. The phone is the primary notifier; this is a mirror.
+     * The "already told them" flags live in Firebase, beside the log they
+     * guard, rather than in the session.
+     *
+     * They used to live in the session, and that was wrong in a way that
+     * showed. A session is per browser, it is destroyed by signing out
+     * and created fresh by signing in, so every login began with the
+     * flags clear. The batch sits above the ready threshold for days at a
+     * time by design, so as far as the rules could tell, the first
+     * dashboard load after each login had just crossed it — and wrote
+     * another "Ready for Bottling" entry. Hence a notification already
+     * waiting the moment you signed in, and a log filling with the same
+     * alert over and over.
+     *
+     * The flag describes the batch, not the reader, so it is kept where
+     * the batch is. One read per evaluation; a write only when a flag
+     * actually changes.
      */
     public function evaluateAndLog(SensorReading $reading, SystemConfig $config): array
     {
-        $evaluator = AlertEvaluator::fromState(Session::get('alert_flags'));
+        try {
+            $before = $this->db->get($this->path('alert_state'));
+        } catch (RuntimeException $e) {
+            // Not knowing what has already been sent, saying nothing is
+            // the safe failure: a missed alert is recoverable, a repeated
+            // one teaches the user to ignore alerts.
+            Log::warning('Alert state unreadable, skipping evaluation: '.$e->getMessage());
+
+            return [];
+        }
+
+        $evaluator = AlertEvaluator::fromState(is_array($before) ? $before : null);
         $alerts = $evaluator->evaluate($reading, $config);
-        Session::put('alert_flags', $evaluator->state());
+        $after = $evaluator->state();
 
         foreach ($alerts as $alert) {
             $this->logAlert([
@@ -182,6 +204,14 @@ class FermentationService
                 'timestamp' => (new DateTimeImmutable())->getTimestamp() * 1000,
                 'read' => false,
             ]);
+        }
+
+        // Only on a change, so the ordinary case — nothing crossed,
+        // nothing re-armed — costs one read and no write. The dashboard
+        // polls every few seconds; an unconditional write here would be a
+        // write every few seconds, forever.
+        if (! is_array($before) || $before !== $after) {
+            $this->db->put($this->path('alert_state'), $after);
         }
 
         return $alerts;
