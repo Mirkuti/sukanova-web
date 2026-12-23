@@ -1,31 +1,89 @@
 <?php
 
 /*
- * Vercel's entry point.
+ * TEMPORARY DIAGNOSTIC — this is not the real entry point.
  *
- * Every request that is not a static file in public/ is routed here by
- * vercel.json, and this hands it straight to Laravel's own front
- * controller. Nothing else belongs in this file: public/index.php works
- * out its paths from its own __DIR__, so it behaves exactly as it does
- * under `php artisan serve`.
+ * The deployment answers every PHP route with 500 and an empty body,
+ * even with display_errors on, which can mean one of two very different
+ * things: Laravel is fataling and the runtime is discarding the output
+ * buffer, or this file is never executed at all.
+ *
+ * So: report, before loading anything. If this text comes back, the
+ * entry point runs and Laravel is the problem. If it does not, the
+ * problem is the build or the routing and Laravel is innocent.
  */
 
-// TEMPORARY, REMOVE ONCE THE DEPLOYMENT IS WORKING.
-//
-// The first deploy returned 500 with an empty body, which means PHP died
-// before Laravel could render anything — so neither Laravel's error page
-// nor APP_DEBUG can tell us why. This prints the fatal to the response
-// instead. It also prints file paths and the failing line to anyone who
-// loads the site, so it comes straight back out once the cause is known.
-ini_set('display_errors', '1');
-ini_set('display_startup_errors', '1');
-error_reporting(E_ALL);
+header('Content-Type: text/plain; charset=utf-8');
 
-// Checked before the require, because if this is the problem the require
-// itself is the fatal and nothing after it runs.
-if (! is_file(__DIR__.'/../vendor/autoload.php')) {
-    header('Content-Type: text/plain', true, 500);
-    exit("vendor/autoload.php is missing: composer install did not run during the build.\n");
+$base = dirname(__DIR__);
+
+$report = [
+    'entry point' => 'running',
+    'php' => PHP_VERSION,
+    'cwd' => getcwd(),
+    '__DIR__' => __DIR__,
+    'base' => $base,
+];
+
+foreach ([
+    'vendor/autoload.php',
+    'bootstrap/app.php',
+    'public/index.php',
+    'artisan',
+    'composer.json',
+    'storage/framework',
+] as $path) {
+    $full = $base.'/'.$path;
+    $report['exists: '.$path] = file_exists($full)
+        ? (is_dir($full) ? 'dir' : filesize($full).' bytes')
+        : 'MISSING';
 }
 
-require __DIR__.'/../public/index.php';
+$report['env APP_KEY'] = getenv('APP_KEY') ? 'set ('.strlen((string) getenv('APP_KEY')).' chars)' : 'MISSING';
+$report['env REDIS_URL'] = getenv('REDIS_URL') ? 'set' : 'MISSING';
+$report['env REDIS_CLIENT'] = getenv('REDIS_CLIENT') ?: 'MISSING';
+$report['env VIEW_COMPILED_PATH'] = getenv('VIEW_COMPILED_PATH') ?: 'MISSING';
+$report['/tmp writable'] = is_writable('/tmp') ? 'yes' : 'no';
+
+foreach ($report as $k => $v) {
+    printf("%-34s %s\n", $k, $v);
+}
+
+// Now try to boot Laravel, reporting whatever goes wrong rather than
+// letting the runtime swallow it.
+echo "\n--- booting Laravel ---\n";
+
+register_shutdown_function(static function (): void {
+    $e = error_get_last();
+    if ($e === null) {
+        return;
+    }
+    while (ob_get_level() > 0) {
+        ob_end_flush();
+    }
+    printf("\nFATAL %d: %s\n  at %s:%d\n", $e['type'], $e['message'], $e['file'], $e['line']);
+});
+
+try {
+    require $base.'/vendor/autoload.php';
+    echo "autoloader: ok\n";
+
+    $app = require $base.'/bootstrap/app.php';
+    echo "application: ok (".get_class($app).")\n";
+
+    $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
+    echo "kernel: ok\n";
+
+    $request = Illuminate\Http\Request::capture();
+    $response = $kernel->handle($request);
+    echo 'handled: HTTP '.$response->getStatusCode().', '.strlen((string) $response->getContent())." bytes\n";
+} catch (Throwable $e) {
+    printf(
+        "\nTHROWN %s: %s\n  at %s:%d\n\n%s\n",
+        get_class($e),
+        $e->getMessage(),
+        $e->getFile(),
+        $e->getLine(),
+        $e->getTraceAsString(),
+    );
+}
