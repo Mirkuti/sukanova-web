@@ -161,6 +161,7 @@
   function finish() {
     document.removeEventListener('keydown', onKey);
     window.removeEventListener('resize', place);
+    document.documentElement.classList.remove('tour-open');
     if (scrim) { scrim.remove(); scrim = null; }
     try { window.localStorage.setItem(SEEN_KEY, '1'); } catch (e) { /* private mode */ }
   }
@@ -175,6 +176,17 @@
 
     index = 0;
     build();
+
+    // The page stops being scrollable for the duration. The tour decides
+    // what you are looking at, step by step, and it has already scrolled
+    // the target into the middle of the screen — scrolling away from it
+    // leaves the spotlight pointing at something off-screen, because the
+    // hole is positioned once per step and not on every frame.
+    //
+    // Its own scrolling still works: overflow:hidden stops the user, not
+    // scrollIntoView.
+    document.documentElement.classList.add('tour-open');
+
     show();
     window.addEventListener('resize', place);
   }

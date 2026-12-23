@@ -766,6 +766,20 @@ button { font-family: inherit; }
 
 /* ── Coachmark tour ─────────────────────────────────────────────────── */
 
+/*
+ * The page is frozen while the tour runs. Each step scrolls its target
+ * to the middle and measures the spotlight once; scrolling away from it
+ * would leave the hole lighting empty space. The tour's own
+ * scrollIntoView still works — overflow:hidden stops the reader, not the
+ * script.
+ *
+ * Both elements, because which one scrolls the viewport differs between
+ * browsers. No height is set with it: constraining the root to the
+ * viewport would remove the scrollable overflow altogether, and the
+ * tour would no longer be able to reach a target below the fold.
+ */
+.tour-open, .tour-open body { overflow: hidden; }
+
 .tour-scrim {
   position: fixed;
   inset: 0;
