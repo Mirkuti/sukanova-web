@@ -1,0 +1,24 @@
+# vendor/ is deliberately absent: the PHP runtime runs composer install
+# during the build, which produces a Linux autoloader and leaves the dev
+# packages out. If a deploy 500s with "class not found", that build step
+# is the first thing to check.
+vendor
+node_modules
+
+tests
+phpunit.xml
+.env
+.env.*
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+database/database.sqlite
+
+# Unused here — the site's CSS is hand-written in public/css and loaded
+# with asset(), so there is no bundler step to run.
+resources/css
+resources/js
+package.json
+package-lock.json
+vite.config.js

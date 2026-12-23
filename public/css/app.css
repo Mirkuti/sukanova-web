@@ -1,0 +1,1150 @@
+/*
+ * SukaNova web — the Flutter app's design language, in CSS.
+ *
+ * Every colour here is the same hex as lib/core/theme/app_theme.dart and
+ * app/Domain/Palette.php. Hand-written rather than a utility framework so
+ * the brand values stay literal and there is no build step between an
+ * edit and the page: no node, no npm install, just a reload.
+ *
+ * Radii, shadows and the 20px page gutter come from AppShape.
+ */
+
+:root {
+  /* Brand, straight from the icon. */
+  --red: #B40E0E;
+  --red-dark: #8A0A0A;
+  --gold: #F3A71E;
+  --gold-deep: #C77F0A;
+  --cream: #FDF0DE;
+  --leaf: #8BB431;
+  --leaf-deep: #5F8A1E;
+
+  /* Surfaces. */
+  --canvas: #FBF7F2;
+  --surface: #FFFFFF;
+  --ink: #2A1412;
+
+  /* Text. */
+  --text-primary: #2A1412;
+  --text-secondary: #7A6A64;
+  --text-muted: #A2928C;
+
+  /* Semantic. */
+  --warning: #E07B10;
+  --info: #4A7FA8;
+  --offline: #B3A7A2;
+
+  /* Tints. */
+  --red-tint: #F9E7E6;
+  --gold-tint: #FDF0DE;
+  --leaf-tint: #EFF5E3;
+  --neutral-tint: #F4EFE9;
+  --border: #EDE4DA;
+
+  /* AppShape. */
+  --radius-card: 22px;
+  --radius-tile: 20px;
+  --radius-small: 14px;
+  --radius-pill: 30px;
+  --gutter: 20px;
+
+  --shadow-card: 0 2px 10px rgba(42, 20, 18, 0.05);
+  --shadow-lifted: 0 8px 24px rgba(42, 20, 18, 0.12);
+
+  /* The nav bar's own geometry, mirroring curved_nav_bar.dart. */
+  --nav-bar-height: 72px;
+  --nav-circle: 52px;
+  --nav-raise: 26px;
+  --nav-total: 98px;
+
+  /* Width of the content column. Widened at each breakpoint below, and
+     read by anything that has to line up with the column's edge rather
+     than the viewport's — the Refresh button, the nav bar. */
+  --col: 460px;
+  --sidenav-w: 248px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--canvas);
+  color: var(--text-primary);
+  font-family: Montserrat, 'Segoe UI', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  /* Nothing in this design is meant to scroll sideways. Without this a
+     single wide element puts the whole page into a horizontal scroll,
+     and the browser keeps that offset — which reads as the layout being
+     shifted left with a dead strip on the right. */
+  overflow-x: hidden;
+}
+
+/*
+ * Icons are a web font whose glyphs are addressed by ligature, so the
+ * markup literally contains the words "local_fire_department" and
+ * "notifications". Until the font arrives the browser lays out that
+ * text, and a 120px word where a 24px glyph belongs is enough to push
+ * the page wider than the viewport. font-display:block only hides it —
+ * invisible text still takes its full width, and if Google Fonts is
+ * unreachable it never swaps at all.
+ *
+ * Pinning the box to 1em, which is the advance width of every Material
+ * Symbols glyph, makes the icon cost the same whether the font has
+ * loaded or not. The layout no longer depends on the network.
+ */
+.material-symbols-rounded {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  line-height: 1;
+  overflow: hidden;
+  font-variant-ligatures: common-ligatures;
+}
+
+/* Set by the inline script in the layout until the icon font reports
+   itself loaded. The box is already pinned above, so this only hides the
+   clipped stub letters — it changes nothing about the geometry. */
+.icons-pending .material-symbols-rounded { color: transparent; }
+
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; }
+
+/*
+ * Layout, three sizes.
+ *
+ *   < 640   one phone column, curved bar at the bottom. The design as
+ *           drawn for the app.
+ *   640+    the same column, wider, with the tiles going 4-up instead of
+ *           2-up. Still the bottom bar: a tablet is held like a phone.
+ *   1024+   sidebar on the left, content in two columns. The bottom bar
+ *           is hidden — a strip of chrome across the foot of a wide page
+ *           is wasted space and nothing on a desktop reaches for it.
+ */
+
+.app { display: block; }
+
+.shell {
+  width: 100%;
+  margin: 0 auto;
+  min-height: 100vh;
+  position: relative;
+  background: var(--canvas);
+  /* Content scrolls behind the nav bar, so the last card needs room. */
+  padding-bottom: calc(var(--nav-total) + 16px);
+}
+
+/* The login has no nav bar, so that clearance would be a dead strip
+   under the sheet instead of room for a last card. max-width:none
+   because the column cap belongs to the app shell; without it the
+   login sits in a 640px box with canvas bars either side. */
+.shell.no-nav { padding-bottom: 0; max-width: none; }
+
+.page { padding: 0 var(--gutter); }
+
+/* The sidebar only exists from 1024px up. */
+.sidenav { display: none; }
+
+/* ── Header ─────────────────────────────────────────────────────────── */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px var(--gutter) 4px;
+}
+
+.wordmark {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.wordmark .suka { color: var(--red); }
+.wordmark .nova { color: var(--gold-deep); }
+
+.header-actions { display: flex; gap: 6px; align-items: center; }
+
+.icon-button {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: none;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--text-primary);
+}
+.icon-button:hover { background: var(--neutral-tint); }
+
+/* Outside the circle, so the round button cannot clip it. */
+.count-bubble {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 100px;
+  background: var(--gold);
+  color: var(--text-primary);
+  border: 2px solid var(--canvas);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+}
+
+.page-title {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  margin: 18px 0 4px;
+}
+
+.page-subtitle {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 0 0 10px;
+}
+
+.title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* ── Status pill ────────────────────────────────────────────────────── */
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.status-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.status-pill.live { background: var(--leaf-tint); color: var(--leaf-deep); }
+.status-pill.offline { background: var(--neutral-tint); color: var(--text-secondary); }
+
+/* ── Cards ──────────────────────────────────────────────────────────── */
+
+.card {
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  padding: 18px;
+  margin-bottom: 14px;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 22px 0 10px;
+}
+.section-header h2 {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.section-header a { font-size: 13px; font-weight: 700; color: var(--red); }
+
+.hint {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin: 0 0 10px;
+}
+
+/* ── Hero progress card ─────────────────────────────────────────────── */
+
+.hero { text-align: left; }
+.hero .eyebrow { font-size: 14px; color: var(--text-secondary); margin: 0; }
+.hero .headline {
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  margin: 2px 0 14px;
+  /* The stage icon sits on the headline's own line, so a long headline
+     wraps under itself rather than under the glyph. */
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+/* A shade smaller than the cap height, which is what makes an icon read
+   as the same size as heavy text beside it. */
+.hero .headline .material-symbols-rounded {
+  font-size: 22px;
+  color: var(--gold-deep);
+  flex: none;
+}
+.hero .pct { font-size: 40px; font-weight: 800; letter-spacing: -1.5px; line-height: 1; }
+.hero .pct small { font-size: 18px; font-weight: 700; }
+
+.progress-track {
+  height: 12px;
+  border-radius: 100px;
+  background: var(--neutral-tint);
+  overflow: hidden;
+  margin: 14px 0 8px;
+}
+.progress-fill { height: 100%; border-radius: 100px; transition: width 400ms ease-out; }
+
+.hero-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.advice {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-small);
+  background: var(--neutral-tint);
+}
+.advice h4 { margin: 0 0 4px; font-size: 13px; font-weight: 800; }
+.advice p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
+
+/* The hero's other half: no device, or no probe, so no progress. */
+.hero-why { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
+.hero [data-field="no-progress"] .headline .material-symbols-rounded { color: var(--offline); }
+
+/* `hidden` has to beat the layout rules above it, or a half that is meant
+   to be put away stays on screen. */
+[hidden] { display: none !important; }
+
+/* ── Dispense lock ──────────────────────────────────────────────────── */
+
+.lock-card {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: var(--radius-tile);
+  margin-bottom: 14px;
+  border: 1px solid transparent;
+}
+.lock-card.locked { background: var(--gold-tint); border-color: #F0DCB8; color: var(--gold-deep); }
+.lock-card.unlocked { background: var(--leaf-tint); border-color: #D8E6BC; color: var(--leaf-deep); }
+.lock-card.unknown { background: var(--neutral-tint); border-color: var(--border); color: var(--text-secondary); }
+.lock-card h4 { margin: 0 0 2px; font-size: 14px; font-weight: 800; }
+.lock-card p { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--text-secondary); }
+
+/* ── Banners ────────────────────────────────────────────────────────── */
+
+.banner {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--radius-small);
+  margin-bottom: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.banner.critical { background: var(--red-tint); color: var(--red); }
+.banner.warn { background: var(--gold-tint); color: var(--gold-deep); }
+.banner.error { background: var(--red-tint); color: var(--red); }
+
+/* ── Stat tiles ─────────────────────────────────────────────────────── */
+
+/* minmax(0, 1fr), not 1fr: a bare 1fr track has an implicit auto
+   minimum, so four tiles whose min-content width exceeds the column
+   push the grid past its container instead of shrinking. */
+.tile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/*
+ * A stat tile, as StatTile draws it: icon chip and progress ring on one
+ * row, then label, reading and caption.
+ *
+ * --c is the tile's colour. The icon chip, the ring and the reading all
+ * read it, so recolouring a tile — on a live refresh, or when a sensor
+ * drops out — is one assignment rather than four.
+ */
+.tile {
+  --c: var(--text-secondary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-tile);
+  box-shadow: var(--shadow-card);
+  padding: 16px;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  /* Flex column, not block: the children are spans, so the tile can hold
+     a two-item top row without nesting a block inside a button. */
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.tile > .label, .tile > .value, .tile > .caption { display: block; }
+.tile:hover { border-color: #E0D3C4; }
+
+/* Icon left, ring right, both pinned to the top of the row — the ring is
+   taller than the chip, and baseline-aligning them would leave the icon
+   floating. */
+.tile .tile-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.tile .tile-icon {
+  width: 34px; height: 34px;
+  border-radius: 12px;
+  display: grid; place-items: center;
+  flex: none;
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  color: var(--c);
+}
+.tile .tile-icon .material-symbols-rounded { font-size: 18px; }
+
+/* The ring. Two circles: a track at 16% and the arc over it, rotated so
+   it starts at twelve o'clock as the painter in the app does. */
+.ring { position: relative; width: 36px; height: 36px; flex: none; }
+.ring svg { width: 36px; height: 36px; transform: rotate(-90deg); display: block; }
+.ring circle {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.ring .track { opacity: 0.16; }
+.ring .arc { transition: stroke-dashoffset 400ms cubic-bezier(0.22, 1, 0.36, 1); }
+/* A round cap still paints a dot at zero length, so an empty ring hides
+   the arc rather than drawing a stray mark at twelve o'clock. */
+.ring.empty .arc { display: none; }
+.ring-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--c);
+  font-variant-numeric: tabular-nums;
+}
+
+.tile .label {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  margin: 0;
+  min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tile .value {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  margin: 3px 0;
+  color: var(--text-primary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tile .caption {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* No reading: the tile stays, in the offline grey, with an empty ring. */
+.tile.off { --c: var(--offline); }
+.tile.off .value { color: var(--text-muted); }
+
+/* One tile in the grid carries its colour as a fill, to break up a row of
+   four identical white cards. Only while it has a reading — a filled grey
+   card would read as disabled rather than quiet. */
+.tile.filled {
+  background: var(--c);
+  border-color: transparent;
+}
+.tile.filled .tile-icon { background: rgba(255, 255, 255, 0.2); color: #fff; }
+.tile.filled .ring circle,
+.tile.filled .ring-label { stroke: #fff; color: #fff; }
+.tile.filled .value { color: #fff; }
+.tile.filled .label,
+.tile.filled .caption { color: rgba(255, 255, 255, 0.78); }
+.tile.filled:hover { border-color: transparent; filter: brightness(1.06); }
+
+/* ── Readings grid ──────────────────────────────────────────────────── */
+
+.reading-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+}
+.reading-row:last-child { border-bottom: none; }
+.reading-row .k { font-size: 13.5px; color: var(--text-secondary); }
+.reading-row .v { font-size: 15px; font-weight: 800; }
+
+.updated {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 12px 0 0;
+}
+
+/* ── Alerts ─────────────────────────────────────────────────────────── */
+
+.alert-row {
+  --c: var(--warning);
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 13px 14px;
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+/* The severity icon in its tinted chip, as the app draws it. */
+.alert-row .alert-icon {
+  width: 33px; height: 33px;
+  border-radius: 10px;
+  display: grid; place-items: center;
+  flex: none;
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  color: var(--c);
+}
+.alert-row .alert-icon .material-symbols-rounded { font-size: 17px; }
+.alert-row .body { flex: 1; min-width: 0; }
+.alert-row h4 { margin: 0 0 3px; font-size: 13.5px; font-weight: 800; }
+.alert-row p { margin: 0; font-size: 12.5px; color: var(--text-secondary); line-height: 1.45; }
+.alert-row time { display: block; margin-top: 6px; font-size: 11.5px; color: var(--text-muted); }
+.alert-row.unread { border-left: 3px solid var(--gold); }
+
+/* ── Empty / error states ───────────────────────────────────────────── */
+
+.state {
+  text-align: center;
+  padding: 44px 20px;
+  color: var(--text-secondary);
+}
+.state .material-symbols-rounded { font-size: 46px; color: var(--offline); }
+.state h3 { margin: 14px 0 6px; font-size: 17px; font-weight: 800; color: var(--text-primary); }
+.state p { margin: 0 auto; max-width: 300px; font-size: 13.5px; line-height: 1.5; }
+
+/* ── Forms and buttons ──────────────────────────────────────────────── */
+
+.field { margin-bottom: 14px; }
+.field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--text-secondary);
+}
+.field input[type="text"],
+.field input[type="email"],
+.field input[type="password"],
+.field input[type="number"] {
+  width: 100%;
+  padding: 13px 14px;
+  border-radius: var(--radius-small);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 15px;
+  color: var(--text-primary);
+}
+.field input:focus { outline: 2px solid var(--red); outline-offset: -1px; }
+.field .help { font-size: 11.5px; color: var(--text-muted); margin: 6px 0 0; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 14px 18px;
+  border: none;
+  border-radius: var(--radius-small);
+  background: var(--red);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn:hover { background: var(--red-dark); }
+.btn.ghost { background: transparent; color: var(--red); }
+.btn.subtle { background: var(--neutral-tint); color: var(--text-primary); }
+.btn.small { width: auto; padding: 9px 14px; font-size: 13px; }
+
+.error-text {
+  color: var(--red);
+  font-size: 12.5px;
+  margin: 6px 0 0;
+}
+
+.flash {
+  background: var(--leaf-tint);
+  color: var(--leaf-deep);
+  border-radius: var(--radius-small);
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+/* ── Collapsible settings sections ──────────────────────────────────── */
+
+.section-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.section-card > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 16px 18px;
+  font-size: 15px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.section-card > summary::-webkit-details-marker { display: none; }
+.section-card > summary .chev { transition: transform 180ms ease; color: var(--text-muted); }
+.section-card[open] > summary .chev { transform: rotate(180deg); }
+.section-card .section-body { padding: 0 18px 18px; }
+
+.range-row { display: flex; align-items: center; gap: 12px; }
+.range-row input[type="range"] { flex: 1; accent-color: var(--red); }
+.range-row output {
+  min-width: 58px;
+  text-align: right;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+/* ── Analytics ──────────────────────────────────────────────────────── */
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+.tabs button {
+  flex: 1;
+  padding: 13px 8px;
+  border: none;
+  background: none;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+}
+.tabs button[aria-selected="true"] { color: var(--red); border-bottom-color: var(--red); }
+
+.stat-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
+.stat-strip .s {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  padding: 10px 8px;
+  text-align: center;
+}
+.stat-strip .s .k { font-size: 11px; color: var(--text-muted); display: block; }
+.stat-strip .s .v { font-size: 14px; font-weight: 800; }
+
+.chart-wrap { background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-card); padding: 14px; height: 300px; }
+
+/* The Refresh button, clear of the nav bar the page scrolls behind.
+   Anchored to the content column rather than to the viewport, so it sits
+   at the column's right edge at every width instead of drifting into the
+   middle of a desktop page. */
+.fab {
+  position: fixed;
+  bottom: calc(var(--nav-total) + 16px);
+  right: max(var(--gutter), calc(50vw - var(--col) / 2 + var(--gutter)));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 20px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--red);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  box-shadow: var(--shadow-lifted);
+  cursor: pointer;
+  z-index: 40;
+}
+
+/* ── Curved bottom nav ──────────────────────────────────────────────── */
+/*
+ * The selected tab's icon rises out of the bar into a circle and the bar's
+ * top edge dips away beneath it, leaving 6px of page showing. The dip is
+ * an SVG path redrawn in JS from the same centre x as the circle, so the
+ * two cannot drift apart — the same contract curved_nav_bar.dart keeps by
+ * driving both from one animation value.
+ */
+.nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 460px;
+  height: var(--nav-total);
+  z-index: 50;
+  pointer-events: none;
+}
+.nav svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.nav .bar-fill { fill: var(--surface); filter: drop-shadow(0 -2px 6px rgba(0, 0, 0, 0.10)); }
+
+.nav-items {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  pointer-events: auto;
+}
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: var(--nav-raise);
+  gap: 3px;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.nav-item .material-symbols-rounded { font-size: 26px; transition: opacity 250ms ease; }
+.nav-item.active { color: var(--red); font-weight: 700; }
+/* Hidden, not removed: its space is what holds the label still. */
+.nav-item.active .material-symbols-rounded { opacity: 0; }
+
+.nav-circle {
+  position: absolute;
+  top: 0;
+  width: var(--nav-circle);
+  height: var(--nav-circle);
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  transition: left 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-circle .material-symbols-rounded { font-size: 26px; }
+
+/* ── Coachmark tour ─────────────────────────────────────────────────── */
+
+.tour-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(42, 20, 18, 0.72);
+}
+.tour-hole {
+  position: absolute;
+  border-radius: 18px;
+  box-shadow: 0 0 0 9999px rgba(42, 20, 18, 0.72);
+  transition: all 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tour-bubble {
+  position: absolute;
+  max-width: 320px;
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-lifted);
+  z-index: 101;
+}
+.tour-bubble p { margin: 0 0 14px; font-size: 14px; line-height: 1.5; }
+.tour-bubble .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tour-bubble .step { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+.tour-bubble .acts { display: flex; gap: 8px; }
+
+/* ── Login ──────────────────────────────────────────────────────────── */
+
+.login {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  /* One centred column at every width. The artwork is behind it, not
+     beside it: a split puts the form off to one side, and this form is
+     four controls — it belongs in the middle of the screen. */
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+  background: var(--canvas);
+}
+
+/* The sky. Dark at the top, dissolving into the page colour just past
+   halfway, which is where the photo dissolves too. */
+.login .backdrop {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #24380C 0%, #3C5A14 20%, var(--canvas) 46%);
+}
+/*
+ * Sugarcane art, filling the backdrop rather than sitting on it.
+ *
+ * It used to be a 300px cutout pinned to one corner, which read as a
+ * sticker on an empty green field — and the source illustration has a
+ * straight cut across the bottom of the stalks, so that cut landed in
+ * open space as a hard line. Covering the backdrop is what the phone
+ * does (SugarcaneBackdrop uses BoxFit.cover) and it is why the phone
+ * reads as a scene.
+ *
+ * object-position keeps the stalks in the upper half, clear of the
+ * sheet that sits over the lower half.
+ */
+/*
+ * The photo, full bleed, masked so it dissolves rather than ending.
+ *
+ * The mask and the backdrop gradient hand over at the same point, so
+ * there is no seam between them — the cane simply stops being there and
+ * the page colour is what is left. This is what SugarcaneBackdrop does
+ * on the phone, and it is the whole reason that screen reads as a place
+ * rather than as a picture with a form under it.
+ */
+.login .cane {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 14%;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 14%, transparent 46%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 14%, transparent 46%);
+}
+
+.login-form {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  padding: 32px var(--gutter);
+  text-align: center;
+}
+
+.login-logo {
+  display: block;
+  margin: 0 auto 20px;
+  border-radius: 20px;
+}
+
+.login .wordmark { font-size: 28px; }
+.login .tagline {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin: 8px 0 28px;
+}
+
+/* Inputs carry their icon inside, as on the phone. */
+.login .field { margin-bottom: 14px; text-align: left; }
+
+.input-icon { position: relative; display: flex; align-items: center; }
+.input-icon > .material-symbols-rounded {
+  position: absolute;
+  left: 16px;
+  font-size: 22px;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+/* The [type] in these selectors is load-bearing. Without it the
+   generic .field input[type="email"] rule above wins on specificity and
+   puts its own 14px padding back, dropping the text under the icon. */
+.input-icon input[type] {
+  width: 100%;
+  height: 56px;
+  padding: 0 16px 0 50px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-family: inherit;
+  font-size: 16px;
+  color: var(--text-primary);
+  box-shadow: var(--shadow-card);
+}
+.input-icon input[type]::placeholder { color: var(--text-secondary); }
+.input-icon input[type]:focus { outline: 2px solid var(--red); outline-offset: -1px; }
+.input-icon:has(.peek) input[type] { padding-right: 52px; }
+
+.peek {
+  position: absolute;
+  right: 8px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+.peek:hover { background: var(--neutral-tint); }
+.peek .material-symbols-rounded { font-size: 22px; }
+
+.login-forgot { text-align: right; margin: 0 0 16px; }
+.linkish {
+  border: none;
+  background: none;
+  padding: 4px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--red);
+  cursor: pointer;
+}
+.linkish:hover { color: var(--red-dark); }
+
+.login .btn { height: 56px; border-radius: 16px; font-size: 16px; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   RESPONSIVE
+   ════════════════════════════════════════════════════════════════════ */
+
+/* ── Small phones ───────────────────────────────────────────────────
+   360px wide is the narrowest device in the spec. Below 380 the 2-up
+   tile grid gets tight, so the gutter and a few type sizes give way
+   before the text does. */
+@media (max-width: 379px) {
+  :root { --gutter: 14px; }
+  .page-title { font-size: 21px; }
+  .section-header h2 { font-size: 19px; }
+  .hero .pct { font-size: 34px; }
+  .tile-grid { gap: 9px; }
+  .tile { padding: 12px; }
+  .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ── Phones ─────────────────────────────────────────────────────────
+   The design as drawn. The column is the viewport. */
+@media (max-width: 639px) {
+  .shell { max-width: 100%; }
+  .nav { max-width: 100%; }
+}
+
+/* ── Tablets ────────────────────────────────────────────────────────
+   Wider column, four tiles across instead of two. A tablet is still
+   held like a phone, so the bottom bar stays. */
+@media (min-width: 640px) {
+  :root { --col: 640px; }
+
+  .shell { max-width: var(--col); }
+  .nav { max-width: var(--col); }
+
+  .tile-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .chart-wrap { height: 340px; }
+
+  .page-title { font-size: 26px; }
+  .hero .pct { font-size: 46px; }
+
+  /* Two alerts side by side rather than one tall list. */
+  .alert-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .alert-list .alert-row { margin-bottom: 0; }
+  /* An empty state is one message, not a column of one. */
+  .alert-list > .state,
+  .alert-list > .card { grid-column: 1 / -1; }
+}
+
+@media (min-width: 840px) {
+  :root { --col: 760px; }
+}
+
+/* ── Desktop ────────────────────────────────────────────────────────
+   Sidebar takes over from the bottom bar, and the dashboard splits in
+   two: the things you watch on the left, the numbers you read on the
+   right. */
+@media (min-width: 1024px) {
+  :root { --col: 100%; }
+
+  .app {
+    display: grid;
+    grid-template-columns: var(--sidenav-w) minmax(0, 1fr);
+    min-height: 100vh;
+  }
+
+  .shell {
+    max-width: none;
+    /* No bottom bar to clear any more. */
+    padding-bottom: 40px;
+    border-left: 1px solid var(--border);
+  }
+
+  /* No max-width: the content runs to the right edge of the screen.
+     The two-column grid below is what keeps any single line of text
+     from becoming an unreadable 1600px measure — the width goes into
+     more columns, not into longer lines. */
+  .page { padding: 0 32px; max-width: none; }
+
+  /* The curved bar is a phone pattern. Gone, along with the header
+     icons the sidebar now carries. */
+  .nav { display: none; }
+  .app-header { display: none; }
+
+  .page-title { margin-top: 28px; }
+
+  .sidenav {
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    padding: 22px 14px;
+    background: var(--surface);
+  }
+
+  .sidenav-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 10px 22px;
+  }
+  .sidenav-brand img { border-radius: 9px; }
+  .sidenav-brand .wordmark { font-size: 19px; }
+
+  .sidenav-links { display: flex; flex-direction: column; gap: 2px; }
+
+  .sidenav-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 11px 12px;
+    border: none;
+    border-radius: var(--radius-small);
+    background: none;
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+  }
+  .sidenav-link:hover { background: var(--neutral-tint); color: var(--text-primary); }
+  .sidenav-link.active { background: var(--red-tint); color: var(--red); font-weight: 800; }
+  .sidenav-link.danger { color: var(--red); }
+  .sidenav-link .material-symbols-rounded { font-size: 22px; }
+
+  .sidenav-count {
+    margin-left: auto;
+    min-width: 22px;
+    padding: 0 6px;
+    border-radius: 100px;
+    background: var(--gold);
+    color: var(--text-primary);
+    font-size: 11.5px;
+    font-weight: 800;
+    line-height: 20px;
+    text-align: center;
+  }
+
+  .sidenav-foot { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); }
+  .sidenav-who {
+    margin: 10px 12px 0;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Dashboard: watch on the left, read on the right. */
+  .dash-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .dash-grid .section-header:first-child { margin-top: 0; }
+  /* A grid item's floor is its content unless told otherwise. */
+  .dash-col { min-width: 0; }
+
+  .tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chart-wrap { height: 420px; }
+  /* Full width under the two columns, so three alerts read as a row
+     rather than a narrow stack beside empty space. */
+  .alert-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  /* The Refresh button has no bar to clear here. */
+  .fab { bottom: 28px; right: 36px; }
+
+  /* Settings is a form. Stretching one column of sliders across a
+     desktop would be silly, so the width goes into a second column of
+     cards instead. The Save button spans both, because it saves both. */
+  .settings-wrap form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 20px;
+    align-items: start;
+  }
+  /* width:auto undoes the .btn base rule — justify-self cannot shrink an
+     element that has asked for 100%. */
+  .settings-wrap form > .btn {
+    grid-column: 1 / -1;
+    justify-self: start;
+    width: auto;
+    min-width: 280px;
+  }
+  .settings-wrap > details,
+  .settings-wrap > form:last-of-type { max-width: 620px; }
+  .settings-wrap > form:last-of-type .btn { width: auto; min-width: 280px; }
+  .settings-wrap > .hint { text-align: left; max-width: 620px; }
+}
+
+/* ── Wide desktop ───────────────────────────────────────────────────── */
+@media (min-width: 1440px) {
+  .page { padding: 0 48px; }
+  .dash-grid { gap: 32px; }
+
+  /* Four tiles, but only where four tiles fit. Inside the dashboard's
+     right-hand column they were ~155px each and every value truncated
+     to "Sour —…" and "Just rig…", which defeats the point of a tile
+     that exists to say the reading in words. */
+  .tile-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .dash-grid .tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Very wide: the dashboard's right column is finally wide enough for
+   four tiles across, and the alerts row has room for more of each. */
+@media (min-width: 1800px) {
+  .dash-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  .dash-grid .tile-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Wider screens: the column stays centred at the same width. Only the
+   artwork changes, so the stalks stay in frame as the viewport grows. */
+@media (min-width: 900px) {
+  .login .cane { object-position: 50% 8%; }
+  .login .wordmark { font-size: 32px; }
+}
+
+/* Respect a reader who has asked for less movement. */
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
