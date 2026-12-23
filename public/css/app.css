@@ -155,13 +155,24 @@ button { font-family: inherit; }
   padding: 18px var(--gutter) 4px;
 }
 
+/*
+ * The wordmark, as BrandWordmark draws it: one ink colour, "Suka" heavy
+ * and "Nova" lighter and italic, so the two halves read as one word in
+ * two weights rather than two words in two colours. The tracking is the
+ * app's own — letterSpacing -1, wordSpacing -3.
+ */
 .wordmark {
   font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.5px;
+  letter-spacing: -1px;
+  word-spacing: -3px;
+  color: var(--text-primary);
 }
-.wordmark .suka { color: var(--red); }
-.wordmark .nova { color: var(--gold-deep); }
+.wordmark .suka { font-weight: 900; }
+.wordmark .nova { font-weight: 600; font-style: italic; }
+
+/* Logo and name together, so the actions stay pushed to the far edge. */
+.header-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.header-logo { width: 40px; height: 40px; border-radius: 12px; flex: none; }
 
 .header-actions { display: flex; gap: 6px; align-items: center; }
 
@@ -852,7 +863,11 @@ button { font-family: inherit; }
   border-radius: 20px;
 }
 
+/* The login keeps the two brand colours it was signed off with, rather
+   than following the ink the chrome now uses. */
 .login .wordmark { font-size: 28px; }
+.login .wordmark .suka { color: var(--red); }
+.login .wordmark .nova { color: var(--gold-deep); }
 .login .tagline {
   font-size: 14px;
   color: var(--text-secondary);
