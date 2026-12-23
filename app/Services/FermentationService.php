@@ -179,6 +179,22 @@ class FermentationService
      */
     public function evaluateAndLog(SensorReading $reading, SystemConfig $config): array
     {
+        // Nothing is alerted on a reading nobody is sending.
+        //
+        // An alert is a statement about right now — "your vinegar is
+        // ready, go and bottle it". Firebase keeps the last reading
+        // forever, so with the device unplugged the rules went on seeing
+        // pH 2.97 and went on announcing it. The same reasoning already
+        // governs the hero and the tiles: a stale reading is not a
+        // measurement of the present, so it cannot justify telling
+        // anybody anything.
+        //
+        // The flags are deliberately left as they are. Coming back online
+        // still ready is not a new crossing, so it is not news.
+        if (! $reading->isDeviceConnected()) {
+            return [];
+        }
+
         try {
             $before = $this->db->get($this->path('alert_state'));
         } catch (RuntimeException $e) {

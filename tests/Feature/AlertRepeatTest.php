@@ -27,6 +27,9 @@ class AlertRepeatTest extends TestCase
     /** Every POST to the alert log, in order. */
     private array $logged = [];
 
+    /** When true the reading is older than STALE_AFTER_SECONDS. */
+    private bool $stale = false;
+
     private function fakeFirebase(): void
     {
         $this->logged = [];
@@ -35,7 +38,9 @@ class AlertRepeatTest extends TestCase
             $url = $request->url();
 
             if (str_contains($url, 'fermentation/current.json')) {
-                return Http::response(self::READY + ['timestamp' => time() * 1000]);
+                $age = $this->stale ? 600 : 0;
+
+                return Http::response(self::READY + ['timestamp' => (time() - $age) * 1000]);
             }
 
             if (str_contains($url, 'fermentation/alert_state.json')) {
@@ -111,6 +116,23 @@ class AlertRepeatTest extends TestCase
         }
 
         $this->assertCount(1, $this->logged, 'polling is not a crossing');
+    }
+
+    public function test_an_offline_device_raises_nothing_at_all(): void
+    {
+        // Firebase keeps the last reading forever. With the device
+        // unplugged the rules still saw pH 2.97 and went on announcing
+        // "Ready for Bottling" — four of them, a minute apart, for a
+        // batch nobody was measuring.
+        $this->stale = true;
+        $this->fakeFirebase();
+
+        $this->signInAndOpenDashboard();
+        $this->getJson('/live')->assertOk();
+        $this->getJson('/live')->assertOk();
+
+        $this->assertSame([], $this->logged, 'a disconnected device cannot raise an alert');
+        $this->assertNull($this->alertState, 'and must not write alert state either');
     }
 
     public function test_it_fires_again_after_the_batch_drops_back_and_returns(): void
